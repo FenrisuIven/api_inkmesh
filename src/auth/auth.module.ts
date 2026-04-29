@@ -26,7 +26,6 @@ import { HeaderApiKeyGuard } from './guards/header-api-key.guard';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtCheckGuard, RolesGuard, HeaderApiKeyGuard],
-  exports: [AuthService, JwtCheckGuard, RolesGuard, HeaderApiKeyGuard],
+  exports: [AuthService, JwtCheckGuard, RolesGuard, HeaderApiKeyGuard, ClientsModule],
 })
 export class AuthModule {}
-
