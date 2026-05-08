@@ -8,7 +8,13 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
+import { Request } from 'express';
+import { AuthResult } from 'express-oauth2-jwt-bearer';
 import { ROLES_KEY } from '../decorators/roles.decorator';
+
+interface RequestWithAuth extends Request {
+  auth?: AuthResult;
+}
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -27,11 +33,11 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<RequestWithAuth>();
     const user = request.auth; // express-oauth2-jwt-bearer adds payload here
     const params = request.params;
 
-    if (!user) {
+    if (!user || !user.payload?.sub) {
       return false;
     }
 
@@ -51,7 +57,7 @@ export class RolesGuard implements CanActivate {
     };
 
     try {
-      const hasRole = await firstValueFrom(
+      const hasRole = await firstValueFrom<boolean>(
         this.usersClient.send({ cmd: 'check-project-role' }, payload),
       );
 
@@ -61,6 +67,9 @@ export class RolesGuard implements CanActivate {
 
       return true;
     } catch (error) {
+      if (error instanceof ForbiddenException) {
+        throw error;
+      }
       throw new ForbiddenException('Error checking permissions');
     }
   }

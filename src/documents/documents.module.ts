@@ -12,9 +12,12 @@ import { AuthModule } from '../auth/auth.module';
         imports: [ConfigModule],
         inject: [ConfigService],
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.TCP as const,
           options: {
-            host: configService.get('DOCUMENTS_SERVICE_HOST', 'localhost'),
+            host: configService.get<string>(
+              'DOCUMENTS_SERVICE_HOST',
+              'localhost',
+            ),
             port: configService.get<number>('DOCUMENTS_SERVICE_PORT', 4002),
           },
         }),

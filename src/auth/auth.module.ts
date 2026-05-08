@@ -15,9 +15,9 @@ import { HeaderApiKeyGuard } from './guards/header-api-key.guard';
         imports: [ConfigModule],
         inject: [ConfigService],
         useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
+          transport: Transport.TCP as const,
           options: {
-            host: configService.get('USERS_SERVICE_HOST', 'localhost'),
+            host: configService.get<string>('USERS_SERVICE_HOST', 'localhost'),
             port: configService.get<number>('USERS_SERVICE_PORT', 4005),
           },
         }),
@@ -26,6 +26,12 @@ import { HeaderApiKeyGuard } from './guards/header-api-key.guard';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtCheckGuard, RolesGuard, HeaderApiKeyGuard],
-  exports: [AuthService, JwtCheckGuard, RolesGuard, HeaderApiKeyGuard, ClientsModule],
+  exports: [
+    AuthService,
+    JwtCheckGuard,
+    RolesGuard,
+    HeaderApiKeyGuard,
+    ClientsModule,
+  ],
 })
 export class AuthModule {}

@@ -8,7 +8,11 @@ export class AuthService {
     @Inject('USERS_SERVICE') private readonly usersClient: ClientProxy,
   ) {}
 
-  async syncUser(auth0Id: string, email: string, username: string) {
+  async syncUser(
+    auth0Id: string,
+    email: string,
+    username: string,
+  ): Promise<unknown> {
     const payload = {
       auth0Id,
       username,
