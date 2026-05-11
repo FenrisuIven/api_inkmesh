@@ -23,15 +23,22 @@ export class JwtCheckGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
       .switchToHttp()
-      .getRequest<Request & { cookies: Record<string, string> }>();
+      .getRequest<
+        Request & { cookies: { access_token: string } & Record<string, string> }
+      >();
     const response = context.switchToHttp().getResponse<Response>();
 
-    // If Authorization header is missing, check for access_token cookie
     if (!request.headers.authorization && request.cookies?.access_token) {
-      console.log('[DEBUG] Injecting token from cookie:', request.cookies.access_token.substring(0, 10) + '...');
+      console.log(
+        '[DEBUG] Injecting token from cookie:',
+        request.cookies.access_token.substring(0, 10) + '...',
+      );
       request.headers.authorization = `Bearer ${request.cookies.access_token}`;
     } else if (!request.headers.authorization) {
-      console.log('[DEBUG] No token found in header or cookie. Cookies:', Object.keys(request.cookies || {}));
+      console.log(
+        '[DEBUG] No token found in header or cookie. Cookies:',
+        Object.keys(request.cookies || {}),
+      );
     }
 
     try {
@@ -42,7 +49,11 @@ export class JwtCheckGuard implements CanActivate {
             if (error instanceof Error) {
               return reject(error);
             }
-            return reject(new Error(typeof error === 'string' ? error : 'Authentication error'));
+            return reject(
+              new Error(
+                typeof error === 'string' ? error : 'Authentication error',
+              ),
+            );
           }
           resolve();
         });

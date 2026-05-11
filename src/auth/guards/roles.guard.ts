@@ -34,7 +34,7 @@ export class RolesGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<RequestWithAuth>();
-    const user = request.auth; // express-oauth2-jwt-bearer adds payload here
+    const user = request.auth;
     const params = request.params;
 
     if (!user || !user.payload?.sub) {
@@ -45,8 +45,6 @@ export class RolesGuard implements CanActivate {
     const projectId = params.projectId;
 
     if (!projectId) {
-      // If no projectId is present, we might be checking global roles or it's a misconfiguration
-      // For now, based on requirements, we expect projectId for context-bound roles
       return false;
     }
 

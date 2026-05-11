@@ -14,6 +14,8 @@ import * as jwt from 'jsonwebtoken';
 import { AuthService } from './auth.service';
 import { UserSyncDto } from './dto/user-sync.dto';
 import { HeaderApiKeyGuard } from './guards/header-api-key.guard';
+import { JwtCheckGuard } from './guards/jwt-check.guard';
+import { Auth0Id } from './decorators/auth0-id.decorator';
 
 interface Auth0TokenResponse {
   access_token: string;
@@ -48,6 +50,16 @@ export class AuthController {
       userSyncDto.email,
       userSyncDto.username,
     );
+  }
+
+  @Get('me')
+  @UseGuards(JwtCheckGuard)
+  async getMe(@Auth0Id() auth0Id: string): Promise<unknown> {
+    const member = await this.authService.getMemberByAuth0Id(auth0Id);
+    if (!member) {
+      throw new UnauthorizedException('Member not found');
+    }
+    return member;
   }
 
   @Get('login')
@@ -86,7 +98,6 @@ export class AuthController {
     const cookieDomain = this.configService.get<string>('COOKIE_DOMAIN');
 
     try {
-      // Exchange code for tokens
       const tokenResponse = await fetch(`https://${domain}/oauth/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -107,10 +118,8 @@ export class AuthController {
 
       const { access_token, id_token } = tokens;
 
-      // Decode ID token to get user info
       const decoded = jwt.decode(id_token) as Auth0IdTokenPayload | null;
       if (decoded) {
-        // Sync user to database (fallback/ensurance)
         await this.authService
           .syncUser(
             decoded.sub,
@@ -122,20 +131,30 @@ export class AuthController {
           );
       }
 
-      // Set cookie
       const isProd = frontendUrl.startsWith('https');
-      console.log('[DEBUG] Setting cookie:', {
+      const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+
+      console.log('[DEBUG] Setting cookies:', {
         isProd,
         cookieDomain,
         frontendUrl,
-        tokenStart: access_token.substring(0, 10)
+        tokenStart: access_token.substring(0, 10),
       });
+
       res.cookie('access_token', access_token, {
         httpOnly: true,
         secure: isProd,
         sameSite: isProd ? 'none' : 'lax',
         domain: cookieDomain,
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        maxAge,
+      });
+
+      res.cookie('is_logged_in', 'true', {
+        httpOnly: false,
+        secure: isProd,
+        sameSite: isProd ? 'none' : 'lax',
+        domain: cookieDomain,
+        maxAge,
       });
 
       return res.redirect(`${frontendUrl}/dashboard`);
@@ -156,6 +175,7 @@ export class AuthController {
     const cookieDomain = this.configService.get<string>('COOKIE_DOMAIN');
 
     res.clearCookie('access_token', { domain: cookieDomain });
+    res.clearCookie('is_logged_in', { domain: cookieDomain });
 
     const logoutUrl = `https://${domain}/v2/logout?client_id=${clientId}&returnTo=${encodeURIComponent(
       frontendUrl,
