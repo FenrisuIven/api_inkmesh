@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Body,
+  Param,
   Inject,
   UseGuards,
 } from '@nestjs/common';
@@ -32,6 +33,26 @@ export class ProjectsController {
   async getMyProjects(@Auth0Id() auth0Id: string) {
     return await firstValueFrom(
       this.projectsClient.send({ cmd: 'get-my-projects' }, auth0Id),
+    );
+  }
+
+  @Get(':projectId/members')
+  async getProjectMembers(@Param('projectId') projectId: string) {
+    return await firstValueFrom(
+      this.projectsClient.send({ cmd: 'get-project-members' }, projectId),
+    );
+  }
+
+  @Post(':projectId/members')
+  async addProjectMember(
+    @Param('projectId') projectId: string,
+    @Body() body: { memberId: string; role: 'OWNER' | 'MODERATOR' | 'WRITER' },
+  ) {
+    return await firstValueFrom(
+      this.projectsClient.send(
+        { cmd: 'add-project-member' },
+        { projectId, ...body },
+      ),
     );
   }
 }
