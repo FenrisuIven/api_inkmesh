@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { DocumentsModule } from './documents/documents.module';
 import { CharactersModule } from './characters/characters.module';
+import { ProjectsModule } from './projects/projects.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { CharactersModule } from './characters/characters.module';
     AuthModule,
     DocumentsModule,
     CharactersModule,
+    ProjectsModule,
   ],
   controllers: [],
   providers: [],

@@ -45,11 +45,7 @@ export class AuthController {
   @Post('sync')
   @UseGuards(HeaderApiKeyGuard)
   async syncUser(@Body() userSyncDto: UserSyncDto): Promise<unknown> {
-    return this.authService.syncUser(
-      userSyncDto.auth0Id,
-      userSyncDto.email,
-      userSyncDto.username,
-    );
+    return this.authService.syncUser(userSyncDto.auth0Id, userSyncDto.username);
   }
 
   @Get('me')
@@ -121,11 +117,7 @@ export class AuthController {
       const decoded = jwt.decode(id_token) as Auth0IdTokenPayload | null;
       if (decoded) {
         await this.authService
-          .syncUser(
-            decoded.sub,
-            decoded.email,
-            decoded.name || decoded.nickname || '',
-          )
+          .syncUser(decoded.sub, decoded.name || decoded.nickname || '')
           .catch((err: Error) =>
             console.error('Auto-sync failed:', err.message),
           );
