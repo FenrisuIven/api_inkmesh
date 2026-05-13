@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Param,
@@ -29,6 +30,15 @@ export class DocumentsController {
         { cmd: 'create-document' },
         { ...data, ownerId: auth0Id },
       ),
+    );
+  }
+
+  @Get('project/:projectId')
+  async getProjectDocuments(
+    @Param('projectId') projectId: string,
+  ) {
+    return await firstValueFrom(
+      this.documentsClient.send({ cmd: 'get-project-documents' }, projectId),
     );
   }
 
