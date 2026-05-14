@@ -29,10 +29,10 @@ export class JwtCheckGuard implements CanActivate {
     const response = context.switchToHttp().getResponse<Response>();
 
     if (!request.headers.authorization && request.cookies?.access_token) {
-      console.log(
+      /*console.log(
         '[DEBUG] Injecting token from cookie:',
         request.cookies.access_token.substring(0, 10) + '...',
-      );
+      );*/
       request.headers.authorization = `Bearer ${request.cookies.access_token}`;
     } else if (!request.headers.authorization) {
       console.log(
