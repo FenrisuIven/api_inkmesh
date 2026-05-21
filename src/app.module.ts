@@ -5,6 +5,7 @@ import { DocumentsModule } from './documents/documents.module';
 import { CharactersModule } from './characters/characters.module';
 import { ProjectsModule } from './projects/projects.module';
 import { UsersModule } from './users/users.module';
+import { DraftsModule } from './drafts/drafts.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { UsersModule } from './users/users.module';
     CharactersModule,
     ProjectsModule,
     UsersModule,
+    DraftsModule,
   ],
   controllers: [],
   providers: [],

@@ -48,6 +48,22 @@ export class CharactersController {
     );
   }
 
+  @Get('available/projects/:projectId')
+  async getAvailableForProject(
+    @Auth0Id() auth0Id: string,
+    @Param('projectId') projectId: string,
+  ): Promise<unknown> {
+    return await firstValueFrom(
+      this.charactersClient.send(
+        Contracts.CHARACTER_MESSAGES.GET_AVAILABLE_FOR_PROJECT,
+        {
+          auth0Id,
+          projectId,
+        },
+      ),
+    );
+  }
+
   @Get(':characterId')
   async getOne(
     @Auth0Id() auth0Id: string,
