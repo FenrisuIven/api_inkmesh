@@ -63,7 +63,11 @@ export class AuthController {
   }
 
   @Get('login')
-  login(@Query('redirect') redirect: string, @Res() res: Response): void {
+  login(
+    @Query('redirect') redirect: string,
+    @Query('scope') scope: string,
+    @Res() res: Response,
+  ): void {
     const domain = this.configService.get<string>('AUTH0_DOMAIN') ?? '';
     const clientId = this.configService.get<string>('AUTH0_CLIENT_ID') ?? '';
     const audience = this.configService.get<string>('AUTH0_AUDIENCE') ?? '';
@@ -72,7 +76,7 @@ export class AuthController {
 
     const url = `https://${domain}/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
       `${callbackUrl}?redirect=${redirect || 'dashboard'}`,
-    )}&scope=openid profile email&audience=${audience}`;
+    )}&scope=openid profile email&audience=${audience}${scope && scope === 'register' ? `&screen_hint=signup&prompt=login` : ''}`;
 
     return res.redirect(url);
   }
