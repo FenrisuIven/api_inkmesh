@@ -7,6 +7,8 @@ import {
   Query,
   Res,
   UnauthorizedException,
+  Req,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { type Response } from 'express';
@@ -37,6 +39,8 @@ interface Auth0IdTokenPayload {
 
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger('AuthController');
+
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
@@ -59,7 +63,7 @@ export class AuthController {
   }
 
   @Get('login')
-  login(@Res() res: Response): void {
+  login(@Query('redirect') redirect: string, @Res() res: Response): void {
     const domain = this.configService.get<string>('AUTH0_DOMAIN') ?? '';
     const clientId = this.configService.get<string>('AUTH0_CLIENT_ID') ?? '';
     const audience = this.configService.get<string>('AUTH0_AUDIENCE') ?? '';
@@ -67,7 +71,7 @@ export class AuthController {
       this.configService.get<string>('AUTH0_CALLBACK_URL') ?? '';
 
     const url = `https://${domain}/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
-      callbackUrl,
+      `${callbackUrl}?redirect=${redirect || 'dashboard'}`,
     )}&scope=openid profile email&audience=${audience}`;
 
     return res.redirect(url);
@@ -76,6 +80,7 @@ export class AuthController {
   @Get('callback')
   async callback(
     @Query('code') code: string,
+    @Query('redirect') redirect: string,
     @Res() res: Response,
   ): Promise<void> {
     if (!code) {
@@ -91,6 +96,7 @@ export class AuthController {
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') ||
       'https://client.inkmesh.pp.ua';
+    const apiUrl = this.configService.get<string>('API_URL') ?? '';
     const cookieDomain = this.configService.get<string>('COOKIE_DOMAIN');
 
     try {
@@ -124,14 +130,7 @@ export class AuthController {
       }
 
       const isProd = frontendUrl.startsWith('https');
-      const maxAge = 24 * 60 * 60 * 1000; // 24 hours
-
-      console.log('[DEBUG] Setting cookies:', {
-        isProd,
-        cookieDomain,
-        frontendUrl,
-        tokenStart: access_token.substring(0, 10),
-      });
+      const maxAge = 24 * 60 * 60 * 1000;
 
       res.cookie('access_token', access_token, {
         httpOnly: true,
@@ -149,7 +148,7 @@ export class AuthController {
         maxAge,
       });
 
-      return res.redirect(`${frontendUrl}/dashboard`);
+      return res.redirect(`${frontendUrl}/${redirect || 'dashboard'}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'auth_failed';
       console.error('Callback error:', message);
