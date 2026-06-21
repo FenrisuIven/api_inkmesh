@@ -10,13 +10,20 @@ import {
   UseGuards,
   UseInterceptors,
   UploadedFile,
+  Res,
+  Query,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { firstValueFrom } from 'rxjs';
+import type { Response } from 'express';
 import * as Contracts from '@inkmesh/contracts';
 import { JwtCheckGuard } from '../auth/guards/jwt-check.guard';
 import { Auth0Id } from '../auth/decorators/auth0-id.decorator';
+import sharp from 'sharp';
+
+// Simple in-memory cache for thumbnails
+const thumbnailCache = new Map<string, Buffer>();
 
 @Controller('characters')
 @UseGuards(JwtCheckGuard)
@@ -158,4 +165,44 @@ export class CharactersController {
       }),
     );
   }
+
+  @Get(':characterId/images/:imageId')
+  async downloadImage(
+    @Auth0Id() auth0Id: string,
+    @Param('characterId') characterId: string,
+    @Param('imageId') imageId: string,
+    @Query('size') size: string,
+    @Res() res: Response,
+  ) {
+    const cacheKey = `${imageId}-${size || 'full'}`;
+
+    if (size === 'thumbnail' && thumbnailCache.has(cacheKey)) {
+      res.set('Content-Type', 'image/png');
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.send(thumbnailCache.get(cacheKey));
+    }
+
+    const imageBuffer = await firstValueFrom(
+      this.charactersClient.send(Contracts.CHARACTER_MESSAGES.IMAGES_DOWNLOAD, {
+        auth0Id,
+        characterId,
+        imageId,
+      }),
+    );
+
+    let finalBuffer = Buffer.from(imageBuffer.data);
+
+    if (size === 'thumbnail') {
+      finalBuffer = await sharp(finalBuffer)
+        .resize(200, 200, { fit: 'cover' })
+        .toBuffer();
+
+      thumbnailCache.set(cacheKey, finalBuffer);
+    }
+
+    res.set('Content-Type', 'image/png');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.send(finalBuffer);
+  }
 }
+
